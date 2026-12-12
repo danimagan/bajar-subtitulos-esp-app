@@ -69,7 +69,7 @@ def version():
       StringStruct('FileDescription', 'Bajar Subtítulos ESP'),
       StringStruct('FileVersion', '{__version__}'),
       StringStruct('InternalName', 'BajarSubtitulosESP'),
-      StringStruct('LegalCopyright', 'MIT - bajar-subtitulos-esp contributors'),
+      StringStruct('LegalCopyright', 'MIT - danimagan'),
       StringStruct('OriginalFilename', 'BajarSubtitulosESP.exe'),
       StringStruct('ProductName', 'Bajar Subtítulos ESP'),
       StringStruct('ProductVersion', '{__version__}')])]),

@@ -1,6 +1,6 @@
 """Traducción automática de un subtítulo inglés al castellano, sin conexión.
 
-Usa un modelo Opus-MT (inglés → español, Universidad de Helsinki, licencia Apache 2.0) convertido para
+Usa un modelo Opus-MT (inglés → español, Universidad de Helsinki, licencia CC BY 4.0) convertido para
 CTranslate2. El modelo no va dentro del programa: se descarga la primera vez que hace falta (modelo.py).
 
 Cómo se traduce un .srt:
