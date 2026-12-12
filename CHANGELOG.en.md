@@ -3,6 +3,14 @@
 English version of the release notes, shown by the app when it is in English. Earlier versions are
 only in Spanish: see [CHANGELOG.md](CHANGELOG.md).
 
+## 3.0.1
+
+- The licence now shows the author's name: «Copyright (c) 2026 danimagan» (before, «bajar-subtitulos-esp
+  contributors»). It is still MIT, with the same terms.
+- [Windows] The program details (the `.exe`'s *Properties* › *Details* › *Copyright*) say «MIT -
+  danimagan».
+- Otherwise, the app works exactly the same as 3.0.0.
+
 ## 3.0.0
 
 - **Subtitle language**, in Settings, with three options:

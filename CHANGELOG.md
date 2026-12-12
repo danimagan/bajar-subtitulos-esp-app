@@ -1,5 +1,13 @@
 # Cambios
 
+## 3.0.1
+
+- La licencia lleva ahora el nombre del autor: «Copyright (c) 2026 danimagan» (antes, «bajar-subtitulos-esp
+  contributors»). Sigue siendo MIT, con las mismas condiciones.
+- [Windows] Los datos del programa (*Propiedades* del `.exe` › *Detalles* › *Copyright*) ponen «MIT -
+  danimagan».
+- Por lo demás, la app funciona exactamente igual que la 3.0.0.
+
 ## 3.0.0
 
 - **Idioma de los subtítulos**, en Configuración, con tres opciones:
