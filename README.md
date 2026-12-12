@@ -13,6 +13,20 @@ Configuración.
 
 ![Pantalla de inicio](docs/capturas/claro_1_reposo.png)
 
+## Descargar
+
+Versión **3.0.2**. Pulsa el botón de tu sistema y se descarga directamente:
+
+| Sistema | Para instalar | Sin instalar |
+|---|---|---|
+| **Windows** 10 y 11 | [![Windows: instalador .exe](https://img.shields.io/badge/Instalador-.exe-0078D4?style=for-the-badge)](https://github.com/danimagan/bajar-subtitulos-esp-app/releases/download/v3.0.2/BajarSubtitulosESP-3.0.2-windows-instalador.exe) | [![Windows: portable .zip](https://img.shields.io/badge/Portable-.zip-0078D4?style=for-the-badge)](https://github.com/danimagan/bajar-subtitulos-esp-app/releases/download/v3.0.2/BajarSubtitulosESP-3.0.2-windows-portable.zip) |
+| **Linux**: Ubuntu, Debian, Linux Mint… | [![Linux: paquete .deb](https://img.shields.io/badge/Paquete-.deb-A81D33?style=for-the-badge&logo=debian&logoColor=white)](https://github.com/danimagan/bajar-subtitulos-esp-app/releases/download/v3.0.2/BajarSubtitulosESP-3.0.2-linux-amd64.deb) | |
+| **Linux**: Fedora, AlmaLinux, openSUSE… | [![Linux: paquete .rpm](https://img.shields.io/badge/Paquete-.rpm-51A2DA?style=for-the-badge&logo=fedora&logoColor=white)](https://github.com/danimagan/bajar-subtitulos-esp-app/releases/download/v3.0.2/BajarSubtitulosESP-3.0.2-linux-x86_64.rpm) | |
+| **Linux**: cualquier distribución | | [![Linux: AppImage](https://img.shields.io/badge/Linux-AppImage-2E7D32?style=for-the-badge&logo=linux&logoColor=white)](https://github.com/danimagan/bajar-subtitulos-esp-app/releases/download/v3.0.2/BajarSubtitulosESP-3.0.2-linux-x86_64.AppImage) [![Linux: comprimido .tar.gz](https://img.shields.io/badge/Linux-.tar.gz-2E7D32?style=for-the-badge&logo=linux&logoColor=white)](https://github.com/danimagan/bajar-subtitulos-esp-app/releases/download/v3.0.2/BajarSubtitulosESP-3.0.2-linux-x86_64.tar.gz) |
+
+Cómo instalar cada uno: [Instalar](#instalar). Si ya tienes la 3.0.1 o una anterior, instala esta encima
+(ver [Actualizaciones](#actualizaciones)).
+
 ## Qué hace
 
 - **Mira primero dentro del vídeo.** Si el `.mkv` o el `.mp4` trae una pista de subtítulos en
@@ -39,13 +53,14 @@ Configuración.
   En esos dos modos, el `.srt` que hubiera se sustituye, siempre con copia de seguridad.
 
 Este programa se ha creado utilizando como base la skill
-[`bajar-subtitulos-esp`](https://github.com/subtitulos-castellano/bajar-subtitulos-esp) (para Claude
+[`bajar-subtitulos-esp`](https://github.com/danimagan/bajar-subtitulos-esp) (para Claude
 Code, Codex y OpenCode).
 
 ## Instalar
 
-Descarga la última versión desde **Releases**. Windows y Linux tienen siempre el mismo número de
-versión, y el nombre de cada archivo empieza por el sistema (`…-windows-…` o `…-linux-…`). Cada
+Descarga la última versión con los botones de [Descargar](#descargar) o desde
+[**Releases**](https://github.com/danimagan/bajar-subtitulos-esp-app/releases/latest).
+Windows y Linux tienen siempre el mismo número de versión, y el nombre de cada archivo empieza por el sistema (`…-windows-…` o `…-linux-…`). Cada
 Release trae estas mismas instrucciones resumidas (también las de desinstalar, en castellano y en
 inglés) en dos formatos, **`INSTALAR-<versión>.txt`** (para abrirlo con cualquier editor) e
 **`INSTALAR-<versión>.md`**, con los nombres de los archivos de esa versión ya escritos: en Linux basta
@@ -67,7 +82,7 @@ Para actualizar basta con abrir el instalador de una versión nueva: la instala 
 carpeta, sin volver a enseñar la licencia y conservando tus preferencias y tus cuentas (no hace falta
 desinstalar antes). Si la que abres es **más antigua** que la instalada, pregunta antes de sustituirla.
 
-El programa no está firmado digitalmente, así que la primera vez Windows puede mostrar
+El programa no lleva la firma digital que pide Windows, así que la primera vez Windows puede mostrar
 **"Windows protegió su PC"**. Pulsa *Más información › Ejecutar de todas formas*.
 
 ### Linux
@@ -133,19 +148,34 @@ El resultado tiene que coincidir con la línea de ese archivo en `SHA256SUMS.txt
 decir `La suma coincide` u `OK`). Si no coincide, el archivo está dañado o no es el original: no lo
 abras.
 
-Desde la versión 1.0.1, cada archivo tiene además una **atestación de procedencia** de GitHub. Esta
-atestación demuestra que el archivo lo compiló GitHub Actions a partir del código de este
-repositorio, y no lo subió nadie a mano. Para comprobarla, con [GitHub CLI](https://cli.github.com/):
+Desde la versión 3.0.2 hay dos comprobaciones más, para quien quiera asegurarse del todo.
+
+**La firma.** Cada archivo lleva al lado su firma, `<archivo>.minisig`, que solo se puede hacer con la
+clave secreta del autor. Descarga los dos en la misma carpeta y compruébala con
+[minisign](https://github.com/jedisct1/minisign):
+
+```bash
+minisign -Vm BajarSubtitulosESP-<versión>-windows-instalador.exe -P RWS3pqmDxj8/84+a3Qc824qv8TDNVmBIXsDcfnhWVZ2VKH7Q2IjrS3L2
+```
+
+Tiene que decir `Signature and comment signature verified` y, debajo, el nombre del archivo.
+
+**La atestación de procedencia** de GitHub. Demuestra que el archivo lo compiló GitHub Actions a partir del
+código de este repositorio, y no lo subió nadie a mano. Para comprobarla, con
+[GitHub CLI](https://github.com/cli/cli):
 
 ```powershell
-gh attestation verify .\BajarSubtitulosESP-<versión>-windows-instalador.exe -R subtitulos-castellano/bajar-subtitulos-esp-app
+gh attestation verify .\BajarSubtitulosESP-<versión>-windows-instalador.exe -R danimagan/bajar-subtitulos-esp-app
 ```
 
 En Linux, igual con el archivo que hayas descargado:
 
 ```bash
-gh attestation verify BajarSubtitulosESP-<versión>-linux-x86_64.rpm -R subtitulos-castellano/bajar-subtitulos-esp-app
+gh attestation verify BajarSubtitulosESP-<versión>-linux-x86_64.rpm -R danimagan/bajar-subtitulos-esp-app
 ```
+
+Las versiones 3.0.1 y anteriores no tienen firma, y su atestación ya no se puede comprobar así, porque se
+publicaron cuando el repositorio estaba en otra dirección. Para ellas queda `SHA256SUMS.txt`.
 
 ## Usar
 
@@ -329,24 +359,31 @@ menú contextual siempre abre la ventana.
 Al abrir la app, como mucho una vez al día, mira en GitHub si hay una versión nueva. Si la hay,
 lo avisa arriba de la ventana, con sus novedades:
 
-- **Actualizar** descarga el instalador y comprueba que su huella SHA-256 coincide con la que
-  publica GitHub. Si coincide, la app se cierra, la versión nueva se instala sola y la app se vuelve
-  a abrir. Si no coincide, no se instala nada.
+- **Actualizar** descarga el instalador y comprueba dos cosas: que su huella SHA-256 coincide con la que
+  publica GitHub y que lleva la firma del autor. Si las dos están bien, la app se cierra, la versión nueva
+  se instala sola y la app se vuelve a abrir. Si falla alguna, no se instala nada.
 - **Más tarde** cierra el aviso hasta la próxima vez que abras la app.
 - Durante una búsqueda no se puede actualizar: espera a que termine.
 - **Versión portable:** solo avisa y abre la página de descarga.
 
 En Linux, según cómo la instalaste:
 
-- **`.deb` y `.rpm`:** se descarga el paquete, se comprueba su huella y lo instala el gestor de
+- **`.deb` y `.rpm`:** se descarga el paquete, se comprueban su huella y su firma, y lo instala el gestor de
   paquetes de tu sistema (`apt`, `dnf` o `zypper`). Una ventana del sistema te pide tu contraseña; si
   la cancelas, la app sigue como estaba. Después, la app se vuelve a abrir.
-- **AppImage:** el nuevo se descarga junto al que tienes, se comprueba y lo sustituye. Si su nombre
+- **AppImage:** el nuevo se descarga junto al que tienes, se comprueba igual y lo sustituye. Si su nombre
   llevaba la versión, pasa a llevar la nueva. Si no se puede escribir en su carpeta, solo avisa.
 - **`.tar.gz`:** solo avisa y abre la página de descarga.
 
 En *Configuración › Actualizaciones* puedes desactivar la comprobación automática o buscar ahora. La
 app solo pregunta a GitHub por la última versión publicada, sin enviar nada tuyo.
+
+> ❗ **Importante**
+>
+> **La 3.0.1 y las anteriores no se actualizan solas**, porque el proyecto ha cambiado de dirección en GitHub.
+> [Descarga la última versión](#descargar) e instálala encima de la que tienes (con el AppImage, la portable o
+> el `.tar.gz`, usa la nueva en lugar de la antigua). Solo hace falta una vez: se conservan la configuración y
+> las cuentas, y desde la 3.0.2 las actualizaciones vuelven a ser automáticas.
 
 ## Dónde guarda cada cosa
 
@@ -390,8 +427,8 @@ cuando no hay subtítulos en español. Vuelve a *Castellano de España* de vez e
 castellano o un latino hecho por personas, sustituye a la traducción.
 
 **No me aparece el aviso de la versión nueva.** La comprobación se hace como mucho una vez al
-día. Usa *Configuración › Actualizaciones › Buscar ahora*. La versión 1.0.0 aún no sabía
-actualizarse: si la tienes, instala la última a mano una vez.
+día. Usa *Configuración › Actualizaciones › Buscar ahora*. Si tienes la 3.0.1 o una anterior, instala la
+última a mano una vez (ver [Actualizaciones](#actualizaciones)).
 
 **Un proveedor da error (por ejemplo, "HTTP error 503. Provider addic7ed" en Detalles).** Ese
 servicio no está disponible en ese momento. La app sigue con los demás. Si un vídeo se queda sin
@@ -464,6 +501,7 @@ app/            interfaz gráfica (Qt / PySide6)
   credenciales.py  cuentas de opensubtitles.org y .com (keyring)
   actualizar.py consultar las Releases (solo las que cambian algo para este sistema), descargar y
                 verificar el instalador (o el .deb, .rpm o AppImage) e instalarlo (sin Qt)
+  firma.py      clave pública y comprobación de la firma minisign de cada actualización (cryptography)
   vista_actualizacion.py  aviso de versión nueva y comprobación/descarga en hilos aparte
   tema.py       colores claro/oscuro, tamaño del texto y hoja de estilos
   iconos.py     iconos SVG (Lucide, ISC)
@@ -481,6 +519,7 @@ subtitulos/     núcleo, compartido con la línea de comandos
   modelo.py     el traductor: dónde está y descargarlo comprobando su SHA-256
 bajar_subs.py   línea de comandos (mismos parámetros y salida que la skill; siempre en castellano)
 packaging/      recursos comunes (icono, licencias); traductor.py (prepara el traductor que se publica);
+                comprobar_firmas.py (antes de publicar, comprueba las firmas con el código de la app);
                 windows/: PyInstaller, Inno Setup y compilar.py;
                 linux/: PyInstaller, compilar.py (.deb, .rpm, AppImage, .tar.gz), bibliotecas.py (qué
                 pone el sistema) y probar.sh (pruebas en cada distribución)
@@ -562,7 +601,8 @@ scripts/windows.sh python -I -m unittest discover -s tests  # todas, con el Pyth
   subcarpetas, una sola app abierta (varias aperturas a la vez), el segundo plano y seguir junto
   al reloj al cerrar la ventana.
 - `tests/test_actualizar.py`: consultar las Releases, las novedades de cada sistema, la descarga
-  contra un servidor local e instalar en Windows y en Linux (gestor de paquetes y AppImage).
+  contra un servidor local, la huella y la firma, e instalar en Windows y en Linux (gestor de paquetes y
+  AppImage).
 - `tests/test_linux.py`: carpetas XDG, una sola app abierta, certificados, el menú contextual de
   Dolphin, Nemo y Nautilus (en una carpeta temporal) y el AppImage en el menú de aplicaciones.
 - `tests/test_traducir.py`: los modos solo inglés y traducido con los proveedores simulados, cómo se
@@ -574,19 +614,21 @@ scripts/windows.sh python -I -m unittest discover -s tests  # todas, con el Pyth
 `packaging/windows/compilar.py` hace, en orden:
 
 1. Genera el icono, la versión del `.exe` y los avisos de licencias.
-2. Compila con PyInstaller en modo carpeta, sin UPX y sin `-O`.
+2. Compila con [PyInstaller](https://github.com/pyinstaller/pyinstaller) en modo carpeta, sin UPX y sin `-O`.
 3. Ejecuta la **autoprueba del `.exe` empaquetado**: proveedores, refinadores, idiomas, keyring,
-   certificados, el traductor (en GitHub Actions, descarga el publicado y traduce una línea), una
-   búsqueda sin red con un MKV y una ruta larga con acentos.
-4. Crea el zip portable y, si está Inno Setup, el instalador (`packaging/windows/instalador.iss`).
+   certificados, la firma de las actualizaciones, el traductor (en GitHub Actions, descarga el publicado y
+   traduce una línea), una búsqueda sin red con un MKV y una ruta larga con acentos.
+4. Crea el zip portable y, si está [Inno Setup](https://github.com/jrsoftware/issrc), el instalador
+   (`packaging/windows/instalador.iss`).
 
 `<exe> --autoprueba informe.txt --con-red` añade una búsqueda real (en simulación) contra los
 proveedores.
 
-En Linux, `packaging/linux/compilar.py` hace lo mismo con PyInstaller y, además, comprueba que el
+En Linux, `packaging/linux/compilar.py` hace lo mismo con
+[PyInstaller](https://github.com/pyinstaller/pyinstaller) y, además, comprueba que el
 programa no pida librerías que no vayan dentro ni estén en `bibliotecas.py` (de ahí salen las
 dependencias del `.deb` y del `.rpm`) ni una glibc más nueva que la 2.34. Después crea el `.tar.gz`,
-el AppImage y, con nfpm, el `.deb` y el `.rpm`.
+el AppImage y, con [nfpm](https://github.com/goreleaser/nfpm), el `.deb` y el `.rpm`.
 
 **GitHub Actions** (`.github/workflows/compilar.yml`) hace tres cosas:
 
@@ -604,20 +646,33 @@ el AppImage y, con nfpm, el `.deb` y el `.rpm`.
 3. Con una etiqueta `vX.Y.Z`, publica la Release con las notas de `CHANGELOG.md` y, tras la marca
    `<!-- en -->`, las de `CHANGELOG.en.md` (la app enseña las de su idioma). Junto con
    `INSTALAR-<versión>.txt` y `.md` (los genera `packaging/instalar.py`, con un solo texto para los dos),
-   `SHA256SUMS.txt` y la atestación de procedencia de cada archivo. Cada archivo lleva una etiqueta
-   (*Windows · …*, *Linux · …*), que GitHub muestra en lugar del nombre.
+   `SHA256SUMS.txt`, la firma de cada archivo (`<archivo>.minisig`) y su atestación de procedencia. Cada
+   archivo lleva una etiqueta (*Windows · …*, *Linux · …*), que GitHub muestra en lugar del nombre.
+
+**Las firmas** se hacen con [minisign](https://github.com/jedisct1/minisign) y la clave secreta, guardada en el
+secreto `MINISIGN_SECRET_KEY` de GitHub Actions; sin él, no se publica nada. Antes de publicar, cada una se
+comprueba con [minisign](https://github.com/jedisct1/minisign) y con el código de la app
+(`packaging/comprobar_firmas.py`). La clave pública está en `app/firma.py`.
+
+> 🛑 **Cuidado**
+>
+> El autor guarda una copia de la clave secreta fuera del repositorio. Si se pierde, las apps instaladas
+> dejarán de aceptar actualizaciones y habrá que instalar a mano una versión con otra clave.
 
 **El traductor** se publica aparte, en su propia Release (preliminar: nunca es la *Latest* ni la ve el
 actualizador), con `.github/workflows/traductor.yml`: al subir la etiqueta con su nombre
 (`modelo.NOMBRE`, p. ej. `git tag traductor-en-es-1 && git push origin traductor-en-es-1`), convierte el
 modelo con `packaging/traductor.py`, comprueba que traduce y lo publica con `SHA256SUMS.txt` y su
 atestación. Después, su huella y su tamaño van en `subtitulos/modelo.py`: sin ellos, el workflow de la
-versión no publica nada. Comprobarlo: `sha256sum -c SHA256SUMS.txt` y
-`gh attestation verify traductor-en-es-1.zip -R subtitulos-castellano/bajar-subtitulos-esp-app`.
+versión no publica nada. No lleva firma: la app lo comprueba con esa huella.
+
+Para comprobar a mano el actual (`traductor-en-es-1`): `sha256sum -c SHA256SUMS.txt`, y que la suma sea la de
+`subtitulos/modelo.py`. Su atestación se hizo con el repositorio en otra dirección y ya no se puede comprobar
+con `gh attestation verify … -R danimagan/bajar-subtitulos-esp-app`; la de los próximos, sí.
 
 Para publicar una versión:
 
-1. Sube `__version__` en `app/__init__.py`.
+1. Sube `__version__` en `app/__init__.py` y pon esa versión en los botones de [Descargar](#descargar).
 2. Añade la versión a `CHANGELOG.md` y, traducida, a `CHANGELOG.en.md`. Cada novedad que solo
    afecta a un sistema empieza por `[Windows]` o `[Linux]` (`- [Windows] Arreglado…`); sin marca, es
    de los dos. La app solo avisa de una versión nueva si alguna novedad es para su sistema.
@@ -626,29 +681,26 @@ Para publicar una versión:
 **Textos nuevos:** en el código, en castellano dentro de `tr('…')` (con `{campos}` en vez de
 f-strings), y su traducción en `subtitulos/en.py`. `tests/test_idioma.py` avisa si falta alguna.
 
-### Traer mejoras de la skill
+### Núcleo compartido con la skill
 
-El remoto `upstream` apunta al repositorio de la skill, y está configurado para no poder subir
-nada a él. Su `bajar_subs.py` está repartido aquí en el paquete `subtitulos/`, así que las mejoras
-se portan a mano:
+La skill usa una copia exacta del núcleo de la app: el paquete `subtitulos/`, `tests/esperado/` y las
+pruebas `test_nucleo.py`, `test_seguridad.py` y `test_traducir.py`. El núcleo se cambia **aquí** y luego se
+copia tal cual a la skill. Solo es distinto `bajar_subs.py`, la línea de comandos de cada una.
+
+El remoto `upstream` apunta al repositorio de la skill, y está configurado para no poder subir nada a él.
+Para ver si el núcleo es el mismo en los dos (sin salida, son iguales):
 
 ```bash
 git fetch upstream
-git diff 1a494b1 upstream/main -- bajar_subs.py    # 1a494b1: último commit de la skill incorporado
+git diff upstream/main -- subtitulos
 ```
-
-Cada cambio se aplica en su módulo:
-
-- `pistas.py`: pistas incrustadas (conserva el límite de tiempo de `Plazo`, que la skill no tiene).
-- `texto.py`: idioma y dialecto.
-- `nucleo.py`: proveedores y `procesar()`.
-- `bajar_subs.py`: parámetros.
-
-Al terminar, actualiza aquí el último commit incorporado.
 
 ## Licencia
 
-MIT (ver `LICENSE`). Qt/PySide6 se distribuye bajo LGPL v3, como librerías separadas dentro de la
-carpeta `_internal`. Iconos de Lucide (ISC). El traductor, que se descarga aparte, es el modelo Opus-MT
-`opus-mt-tc-big-en-es` de la Universidad de Helsinki (CC BY 4.0), convertido a CTranslate2 (MIT). La lista completa de componentes y licencias va con
-el programa, en `AVISOS_TERCEROS.txt`.
+MIT (ver `LICENSE`). [Qt/PySide6](https://code.qt.io/cgit/pyside/pyside-setup.git/) se distribuye bajo LGPL v3,
+como librerías separadas dentro de la carpeta `_internal`. Iconos de
+[Lucide](https://github.com/lucide-icons/lucide) (ISC). El traductor, que se descarga aparte, es el modelo
+[opus-mt-tc-big-en-es](https://huggingface.co/Helsinki-NLP/opus-mt-tc-big-en-es) de
+[Opus-MT](https://github.com/Helsinki-NLP/Opus-MT), de la Universidad de Helsinki (CC BY 4.0), convertido a
+[CTranslate2](https://github.com/OpenNMT/CTranslate2) (MIT). La lista completa de componentes y licencias va
+con el programa, en `AVISOS_TERCEROS.txt`.

@@ -638,7 +638,7 @@ class TamanoDelTexto(unittest.TestCase):
 
 
 NOVEDAD = actualizar.Novedad(
-    '99.0.0', 'https://github.com/subtitulos-castellano/bajar-subtitulos-esp-app/releases/tag/v99.0.0',
+    '99.0.0', 'https://github.com/danimagan/bajar-subtitulos-esp-app/releases/tag/v99.0.0',
     '• Actualizaciones automáticas\n• <b>no es HTML</b>',
     actualizar.Archivo('BajarSubtitulosESP-99.0.0-windows-instalador.exe', 'https://github.com/x', 'ab' * 32, 10))
 

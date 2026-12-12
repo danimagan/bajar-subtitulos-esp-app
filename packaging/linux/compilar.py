@@ -205,9 +205,9 @@ def paquetes(sistema):
         'release': '1',
         'section': 'video',
         'priority': 'optional',
-        'maintainer': 'subtitulos-castellano <2649530+danimagan@users.noreply.github.com>',
-        'vendor': 'subtitulos-castellano',
-        'homepage': 'https://github.com/subtitulos-castellano/bajar-subtitulos-esp-app',
+        'maintainer': 'danimagan <2649530+danimagan@users.noreply.github.com>',
+        'vendor': 'danimagan',
+        'homepage': 'https://github.com/danimagan/bajar-subtitulos-esp-app',
         'license': 'MIT',
         'description': 'Subtítulos en castellano de España para series y películas en inglés.\n'
                        'Busca en varios proveedores, prefiere siempre el castellano de España y nunca sustituye '

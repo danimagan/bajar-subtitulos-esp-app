@@ -33,7 +33,7 @@ from PySide6.QtWidgets import QApplication, QScrollArea  # noqa: E402
 from app import tema  # noqa: E402
 from app.plataforma import LINUX, WINDOWS  # noqa: E402
 
-ID_APP = 'subtitulos-castellano.BajarSubtitulosESP'
+ID_APP = 'danimagan.BajarSubtitulosESP'
 
 
 def _identificarse():
@@ -161,6 +161,9 @@ def autoprueba(salida, con_red=False):
         if actualizar.version(__version__) is None:
             raise RuntimeError(f'versión no válida: {__version__}')
         actualizar._contexto_ssl()
+        import hashlib
+        from app import firma     # necesita «cryptography» dentro del programa
+        firma.comprobar(hashlib.blake2b(b'prueba de firma\n').digest(), 'ejemplo.txt', firma.EJEMPLO)
         if LINUX:
             return (f'se actualiza como: {actualizar.tipo_linux()} · se instala sola: '
                     f'{actualizar.puede_instalarse()} · descargas en {actualizar.carpeta_descargas()}')
@@ -233,7 +236,7 @@ def autoprueba(salida, con_red=False):
         from app import actualizar
         n = actualizar.consultar('0.0.1')       # como si fuera una versión antigua: siempre hay novedad
         if n is None or n.instalador is None:
-            raise RuntimeError(f'sin instalador con huella en la última Release: {n}')
+            raise RuntimeError(f'sin instalador con huella y firma en la última Release: {n}')
         return f'última versión publicada: {n.version} · {n.instalador.nombre} · sha256 {n.instalador.sha256[:12]}…'
     if con_red:
         paso('búsqueda real (proveedores, simulación)', busqueda_con_red)
@@ -462,7 +465,7 @@ def main(argv=None):
         return 0
     app = QApplication(sys.argv[:1])
     app.setApplicationName('Bajar Subtítulos ESP')
-    app.setOrganizationName('subtitulos-castellano')
+    app.setOrganizationName('danimagan')
     if LINUX:
         from app.plataforma import linux
         app.setDesktopFileName(linux.ID_ESCRITORIO)     # su icono en la barra de tareas

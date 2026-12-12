@@ -11,7 +11,7 @@ archivos que se publican.
 import sys
 from pathlib import Path
 
-URL = 'https://github.com/subtitulos-castellano/bajar-subtitulos-esp-app#instalar'
+URL = 'https://github.com/danimagan/bajar-subtitulos-esp-app#instalar'
 
 
 def archivos(v):

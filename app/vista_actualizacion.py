@@ -124,7 +124,7 @@ ALTO_NOTAS = 0.25     # parte del alto de la ventana que pueden ocupar las notas
 class AvisoActualizacion(QFrame):
     """Franja discreta con la versión nueva, sus novedades y los botones para instalarla."""
     actualizar = Signal()
-    descargar_pagina = Signal()     # versión portable o sin huella: abrir la página de la Release
+    descargar_pagina = Signal()     # versión portable, o sin huella o firma: abrir la página de la Release
     novedades = Signal()            # abrir la página de la versión
     mas_tarde = Signal()
     cancelar = Signal()
@@ -216,7 +216,7 @@ class AvisoActualizacion(QFrame):
             self.b_accion.setText(tr('Descargar'))
         elif estado == 'descargando':
             self.titulo.setText(tr('Descargando la versión {version}…', version=v))
-            self.detalle.setText(mensaje or tr('Comprobando la huella SHA-256 mientras se descarga.'))
+            self.detalle.setText(mensaje or tr('Comprobando la huella SHA-256 y la firma.'))
         elif estado == 'instalando':
             self.titulo.setText(tr('Instalando la versión {version}…', version=v))
             self.detalle.setText(mensaje or tr('La app se cierra ahora y se volverá a abrir sola en unos segundos.'))

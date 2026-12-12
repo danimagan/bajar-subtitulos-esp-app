@@ -1,5 +1,15 @@
 # Cambios
 
+## 3.0.2
+
+- **El proyecto cambia de dirección en GitHub**: ahora está en `github.com/danimagan/bajar-subtitulos-esp-app`.
+- **Esta versión hay que instalarla a mano**: si tienes la 3.0.1 o una anterior, descárgala de esa dirección e
+  instálala encima. Solo hace falta una vez: se conservan tu configuración y tus cuentas, y las siguientes
+  vuelven a instalarse desde la app.
+- **Actualizaciones más seguras**: además de la huella SHA-256, la app comprueba ahora la firma de cada
+  descarga. Si algo no coincide, no instala nada.
+- Por lo demás, la app funciona igual que la 3.0.1.
+
 ## 3.0.1
 
 - La licencia lleva ahora el nombre del autor: «Copyright (c) 2026 danimagan» (antes, «bajar-subtitulos-esp

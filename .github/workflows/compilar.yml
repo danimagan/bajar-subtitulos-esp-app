@@ -1,6 +1,6 @@
 # Bajar Subtítulos ESP: compila y prueba en Windows (Windows 10 y 11) y en Linux (linux.yml: .deb, .rpm,
 # AppImage y .tar.gz, probados en varias distribuciones) y, con una etiqueta vX.Y.Z, publica una sola
-# Release con todo, SHA256SUMS.txt y la atestación de procedencia de cada archivo.
+# Release con todo, SHA256SUMS.txt, y la firma minisign y la atestación de procedencia de cada archivo.
 # - A mano (Actions › Compilar › Run workflow): compila y prueba; los archivos quedan como artefacto.
 #
 # Windows Server 2022 comparte base con Windows 10 (21H2) y Windows Server 2025 con Windows 11 (24H2).
@@ -268,6 +268,26 @@ jobs:
             INSTALAR-*.txt INSTALAR-*.md > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
+      # La clave secreta solo está en el secreto MINISIGN_SECRET_KEY; la pública, en app/firma.py. Se comprueba
+      # cada firma con minisign y con el código de la app: si la app no la aceptara, no se publica.
+      - name: Firmas minisign
+        env:
+          MINISIGN_SECRET_KEY: ${{ secrets.MINISIGN_SECRET_KEY }}
+        run: |
+          [ -n "$MINISIGN_SECRET_KEY" ] || { echo "Falta el secreto MINISIGN_SECRET_KEY"; exit 1; }
+          sudo apt-get update -q && sudo apt-get install -yq minisign
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install -q "$(grep '^cryptography==' requirements-app.txt)"
+          clave="$RUNNER_TEMP/minisign.key"
+          trap 'rm -f "$clave"' EXIT
+          (umask 077; printf '%s\n' "$MINISIGN_SECRET_KEY" > "$clave")
+          publica=$(python3 -I -c 'import sys; sys.path.insert(0, "."); from app import firma; print(firma.CLAVE_PUBLICA)')
+          for f in dist/*; do
+            minisign -S -s "$clave" -m "$f"
+            minisign -V -P "$publica" -m "$f"
+          done
+          "$RUNNER_TEMP/venv/bin/python" -I packaging/comprobar_firmas.py dist
+
       - name: Atestación de procedencia
         uses: actions/attest-build-provenance@v4
         with:
@@ -305,4 +325,5 @@ jobs:
             "dist/INSTALAR-${GITHUB_REF_NAME#v}.txt#Cómo instalar y desinstalar · How to install and uninstall (.txt)" \
             "dist/INSTALAR-${GITHUB_REF_NAME#v}.md#Cómo instalar y desinstalar · How to install and uninstall (.md)" \
             "dist/SHA256SUMS.txt#Sumas SHA-256 de todos los archivos" \
+            dist/*.minisig \
             --title "Bajar Subtítulos ESP $GITHUB_REF_NAME" --notes "${notas:-Ver CHANGELOG.md}"

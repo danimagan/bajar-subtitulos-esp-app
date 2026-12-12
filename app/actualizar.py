@@ -1,5 +1,5 @@
 """Actualizaciones: consulta las Releases en GitHub, descarga el instalador, comprueba su SHA-256
-y lo ejecuta en silencio. Sin Qt: la ventana lo usa desde hilos aparte (ver vista_actualizacion.py).
+y su firma, y lo ejecuta en silencio. Sin Qt: la ventana lo usa desde hilos aparte (ver vista_actualizacion.py).
 
 - Solo cuentan las Releases publicadas (no borradores ni versiones previas) con una etiqueta vX.Y.Z
   mayor que la versión de la app.
@@ -10,7 +10,8 @@ y lo ejecuta en silencio. Sin Qt: la ventana lo usa desde hilos aparte (ver vist
 - Lo que llega de GitHub se trata como datos: solo se aceptan descargas de las Releases de este
   repositorio, con el nombre exacto que genera el workflow, y las notas se muestran como texto plano.
 - El instalador solo se ejecuta si su SHA-256 coincide con la huella que publica GitHub (el campo
-  `digest` de cada archivo de la Release o, si faltara, SHA256SUMS.txt de la misma Release).
+  `digest` de cada archivo de la Release o, si faltara, SHA256SUMS.txt de la misma Release) y, además, su
+  firma minisign (<archivo>.minisig) es de nuestra clave (ver firma.py).
 - La actualización solo se instala sola si la app se instaló con el instalador. La versión portable
   solo avisa y abre la página de descarga.
 - En Linux: el .deb y el .rpm se instalan con el gestor de paquetes (apt, dnf o zypper) a través de pkexec,
@@ -28,17 +29,17 @@ import sys
 import tempfile
 import urllib.error
 import urllib.request
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from subtitulos import idioma
 from subtitulos.idioma import tr
 from subtitulos.texto import CONTROL
 
-from . import __version__
+from . import __version__, firma
 from .plataforma import LINUX, SISTEMA, WINDOWS
 
-REPO = 'subtitulos-castellano/bajar-subtitulos-esp-app'
+REPO = 'danimagan/bajar-subtitulos-esp-app'
 URL_API = f'https://api.github.com/repos/{REPO}/releases?per_page=30'   # las más recientes primero
 PREFIJO_PAGINA = f'https://github.com/{REPO}/releases/'
 PREFIJO_DESCARGA = f'https://github.com/{REPO}/releases/download/'
@@ -82,6 +83,7 @@ class Archivo:
     url: str
     sha256: str          # en minúsculas
     tamano: int
+    firma: str = ''      # dirección de su .minisig ('' si falta)
 
 
 @dataclass(frozen=True)
@@ -89,7 +91,7 @@ class Novedad:
     version: str                 # '1.0.2'
     pagina: str                  # página de la Release en GitHub
     notas: str                   # texto plano, ya limpio
-    instalador: Archivo = None   # None si falta o no tiene huella: entonces solo se ofrece la página
+    instalador: Archivo = None   # None si falta, o no tiene huella o firma: solo se ofrece la página
 
 
 # ---------- Consulta ----------
@@ -233,7 +235,7 @@ def interpretar(datos, actual=__version__, sistema=SISTEMA, tipo=None):
     pagina = ultima.get('html_url')
     if not (isinstance(pagina, str) and pagina.startswith(PREFIJO_PAGINA)):
         pagina = PREFIJO_PAGINA + 'latest'
-    instalador, sumas = None, None
+    instalador, sumas, firmado = None, None, ''
     buscado = nombre_instalador(texto_v, sistema, tipo)
     for a in ultima.get('assets') or []:
         if not isinstance(a, dict):
@@ -243,11 +245,15 @@ def interpretar(datos, actual=__version__, sistema=SISTEMA, tipo=None):
             continue                                     # solo archivos de las Releases de este repositorio
         if nombre == 'SHA256SUMS.txt':
             sumas = url
+        elif buscado and nombre == buscado + firma.EXTENSION:
+            firmado = url
         elif buscado and nombre == buscado:
             digest = a.get('digest')
             sha = digest[7:].lower() if isinstance(digest, str) and digest.lower().startswith('sha256:') else ''
             tamano = a.get('size') if isinstance(a.get('size'), int) and not isinstance(a.get('size'), bool) else 0
             instalador = Archivo(nombre, url, sha if _HEX64.fullmatch(sha) else '', tamano)
+    if instalador and firmado:
+        instalador = replace(instalador, firma=firmado)
     return Novedad(texto_v, pagina, _recortar(notas), instalador), sumas
 
 
@@ -268,9 +274,7 @@ def consultar(actual=__version__, sistema=SISTEMA):
         novedad, sumas = interpretar(datos, actual, sistema)
         if novedad and novedad.instalador and not novedad.instalador.sha256 and sumas:
             sha = leer_sumas(_leer(sumas, 64 * 1024).decode('utf-8', 'replace'), novedad.instalador.nombre)
-            novedad = Novedad(novedad.version, novedad.pagina, novedad.notas,
-                              Archivo(novedad.instalador.nombre, novedad.instalador.url, sha,
-                                      novedad.instalador.tamano))
+            novedad = replace(novedad, instalador=replace(novedad.instalador, sha256=sha))
     except ErrorActualizacion:
         raise
     except urllib.error.HTTPError as e:
@@ -279,8 +283,8 @@ def consultar(actual=__version__, sistema=SISTEMA):
         raise ErrorActualizacion(tr('GitHub ha respondido con el error {codigo}.', codigo=e.code)) from e
     except (OSError, ValueError) as e:
         raise ErrorActualizacion(tr('No se ha podido conectar con GitHub. Comprueba la conexión a internet.')) from e
-    if novedad and novedad.instalador and not novedad.instalador.sha256:
-        novedad = Novedad(novedad.version, novedad.pagina, novedad.notas, None)   # sin huella no se instala solo
+    if novedad and novedad.instalador and not (novedad.instalador.sha256 and novedad.instalador.firma):
+        novedad = replace(novedad, instalador=None)      # sin huella o sin firma no se instala solo
     return novedad
 
 
@@ -308,20 +312,31 @@ def limpiar_descargas(carpeta=None):
                 pass             # en uso (el instalador aún termina): la próxima vez
 
 
-def _sha256(ruta):
-    h = hashlib.sha256()
+def _resumenes(ruta):
+    """(SHA-256 en hexadecimal, BLAKE2b-512 en bytes: lo que firma minisign) de un archivo."""
+    h, b = hashlib.sha256(), hashlib.blake2b()
     with open(ruta, 'rb') as f:
         for bloque in iter(lambda: f.read(1024 * 1024), b''):
             h.update(bloque)
-    return h.hexdigest()
+            b.update(bloque)
+    return h.hexdigest(), b.digest()
+
+
+def _comprobar_firma(archivo, blake2b, minisig):
+    try:
+        firma.comprobar(blake2b, archivo.nombre, minisig)
+    except firma.FirmaNoValida as e:
+        raise ErrorActualizacion(tr('La firma de la descarga no es válida: no se ha instalado nada.')) from e
 
 
 def descargar(archivo, carpeta=None, progreso=None, cancelada=None):
-    """Descarga `archivo` comprobando su SHA-256 mientras llega. Devuelve la ruta del archivo ya
-    verificado; si no coincide, lo borra y lanza ErrorActualizacion. Si ya estaba descargado y comprobado
-    (se reintenta tras cancelar la contraseña, por ejemplo), no se vuelve a descargar."""
+    """Descarga `archivo` comprobando su SHA-256 mientras llega y, al final, su firma. Devuelve la ruta del
+    archivo ya verificado; si algo no coincide, lo borra y lanza ErrorActualizacion. Si ya estaba descargado y
+    comprobado (se reintenta tras cancelar la contraseña, por ejemplo), no se vuelve a descargar."""
     if not (archivo.sha256 and _DESCARGABLE.fullmatch(archivo.nombre)):
         raise ErrorActualizacion(tr('La actualización no tiene una huella SHA-256 con la que comprobarla.'))
+    if not archivo.firma:
+        raise ErrorActualizacion(tr('La actualización no está firmada: no se ha descargado.'))
     if carpeta is None and LINUX and archivo.nombre.endswith('.AppImage'):
         carpeta = _carpeta_appimage()       # junto al AppImage: luego se cambia por él de una vez (os.replace)
     carpeta = Path(carpeta or carpeta_descargas())
@@ -330,12 +345,22 @@ def descargar(archivo, carpeta=None, progreso=None, cancelada=None):
         os.chmod(carpeta, 0o700)
     destino = carpeta / archivo.nombre
     try:
-        if destino.is_file() and _sha256(destino) == archivo.sha256:
-            return destino
+        minisig = _leer(archivo.firma, firma.MAX_FIRMA).decode('utf-8')
+    except (OSError, ValueError) as e:
+        raise ErrorActualizacion(tr('La descarga se ha interrumpido. Comprueba la conexión a internet.')) from e
+    try:
+        if destino.is_file():
+            sha, blake2b = _resumenes(destino)
+            if sha == archivo.sha256:
+                _comprobar_firma(archivo, blake2b, minisig)
+                return destino
+    except ErrorActualizacion:
+        destino.unlink(missing_ok=True)
+        raise
     except OSError:
         pass
     parcial = destino.with_name('.' + destino.name + '.part')
-    h, hecho = hashlib.sha256(), 0
+    h, b, hecho = hashlib.sha256(), hashlib.blake2b(), 0
     try:
         try:
             with _abrir(archivo.url, tiempo=60) as r, open(parcial, 'wb') as f:
@@ -352,6 +377,7 @@ def descargar(archivo, carpeta=None, progreso=None, cancelada=None):
                     if hecho > TAMANO_MAX:
                         raise ErrorActualizacion(tr('La actualización es demasiado grande: no se ha descargado.'))
                     h.update(bloque)
+                    b.update(bloque)
                     f.write(bloque)
                     if progreso:
                         progreso(hecho, max(total, hecho))
@@ -362,6 +388,7 @@ def descargar(archivo, carpeta=None, progreso=None, cancelada=None):
         if h.hexdigest() != archivo.sha256:
             raise ErrorActualizacion(tr('La descarga no coincide con la huella SHA-256 publicada en GitHub: '
                                         'no se ha instalado nada.'))
+        _comprobar_firma(archivo, b.digest(), minisig)
         os.replace(parcial, destino)
     except BaseException:
         try:

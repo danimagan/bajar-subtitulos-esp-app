@@ -2,6 +2,7 @@
 
 La descarga se prueba de verdad contra un servidor HTTP local.
 """
+import base64
 import hashlib
 import http.server
 import json
@@ -16,10 +17,23 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from app import actualizar as act  # noqa: E402
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey  # noqa: E402
 
-REPO = 'https://github.com/subtitulos-castellano/bajar-subtitulos-esp-app'
+from app import actualizar as act, firma  # noqa: E402
+
+REPO = 'https://github.com/danimagan/bajar-subtitulos-esp-app'
 SHA = 'ab' * 32
+_SECRETA = Ed25519PrivateKey.from_private_bytes(b'clave solo para estas pruebas..!')
+CLAVE = base64.b64encode(b'Ed' + b'12345678' + _SECRETA.public_key().public_bytes_raw()).decode()
+
+
+def firmar(datos, nombre, identificador=b'12345678', algoritmo=b'ED'):
+    """Un .minisig como los de minisign, con la clave de estas pruebas."""
+    f = _SECRETA.sign(hashlib.blake2b(datos).digest())
+    comentario = f'timestamp:1\tfile:{nombre}\thashed'
+    return ('untrusted comment: prueba\n' + base64.b64encode(algoritmo + identificador + f).decode() +
+            f'\ntrusted comment: {comentario}\n' +
+            base64.b64encode(_SECRETA.sign(f + comentario.encode())).decode() + '\n')
 
 
 def release(tag='v1.0.2', digest=f'sha256:{SHA}', **extra):
@@ -35,6 +49,9 @@ def release(tag='v1.0.2', digest=f'sha256:{SHA}', **extra):
              'browser_download_url': f'{REPO}/releases/download/{tag}/BajarSubtitulosESP-{v}-windows-portable.zip'},
             {'name': 'SHA256SUMS.txt', 'size': 10, 'digest': None,
              'browser_download_url': f'{REPO}/releases/download/{tag}/SHA256SUMS.txt'},
+            {'name': f'BajarSubtitulosESP-{v}-windows-instalador.exe.minisig', 'size': 300, 'digest': None,
+             'browser_download_url':
+                 f'{REPO}/releases/download/{tag}/BajarSubtitulosESP-{v}-windows-instalador.exe.minisig'},
         ],
     }
     datos.update(extra)
@@ -70,6 +87,7 @@ class Interpretar(unittest.TestCase):
         self.assertEqual(n.instalador.nombre, 'BajarSubtitulosESP-1.0.2-windows-instalador.exe')
         self.assertEqual(n.instalador.sha256, SHA)
         self.assertEqual(n.instalador.tamano, 1234)
+        self.assertEqual(n.instalador.firma, n.instalador.url + '.minisig')
         self.assertEqual(n.notas, '• Actualizaciones automáticas\n• Más rápido')
         self.assertTrue(sumas.endswith('/SHA256SUMS.txt'))
 
@@ -238,6 +256,17 @@ class Consultar(unittest.TestCase):
         self.assertEqual(n.version, '1.0.2')
         self.assertIsNone(n.instalador)                     # solo se ofrece abrir la página
 
+    def test_sin_firma_no_hay_instalacion_automatica(self):
+        d = release()
+        otra = release()
+        d['assets'] = d['assets'][:3]                       # sin el .minisig
+        otra['assets'][3]['browser_download_url'] = 'https://ejemplo.com/x.minisig'     # de otro sitio: no cuenta
+        for datos in (d, otra):
+            with mock.patch.object(act, '_leer', return_value=lista(datos)):
+                n = act.consultar('1.0.0', 'windows')
+            self.assertEqual(n.version, '1.0.2')
+            self.assertIsNone(n.instalador)                 # solo se ofrece abrir la página
+
     def test_al_dia(self):
         with mock.patch.object(act, '_leer', return_value=lista(release())):
             self.assertIsNone(act.consultar('1.0.2'))
@@ -258,14 +287,44 @@ class Consultar(unittest.TestCase):
                 act.consultar('1.0.0')
 
 
+class Firma(unittest.TestCase):
+    RESUMEN = hashlib.blake2b(b'prueba de firma\n').digest()
+
+    def test_firma_de_minisign_con_la_clave_de_la_app(self):
+        firma.comprobar(self.RESUMEN, 'ejemplo.txt', firma.EJEMPLO)
+        firma.comprobar(self.RESUMEN, 'ejemplo.txt', firma.EJEMPLO.replace('\n', '\r\n'))
+        firma.comprobar(hashlib.blake2b(b'x').digest(), 'a.exe', firmar(b'x', 'a.exe'), CLAVE)
+
+    def test_no_valen(self):
+        bueno = firmar(b'x', 'a.exe')
+        resumen = hashlib.blake2b(b'x').digest()
+        for caso, nombre, texto in (
+                ('otro nombre', 'b.exe', bueno),
+                ('comentario cambiado', 'b.exe', bueno.replace('file:a.exe', 'file:b.exe')),
+                ('otra clave', 'a.exe', firmar(b'x', 'a.exe', identificador=b'87654321')),
+                ('sin BLAKE2b', 'a.exe', firmar(b'x', 'a.exe', algoritmo=b'Ed')),
+                ('vacía', 'a.exe', ''), ('cortada', 'a.exe', '\n'.join(bueno.splitlines()[:3])),
+                ('líneas de más', 'a.exe', bueno + 'otra\n'),
+                ('base64', 'a.exe', bueno.replace(bueno.splitlines()[1], 'ñ¡'))):
+            with self.subTest(caso), self.assertRaises(firma.FirmaNoValida):
+                firma.comprobar(resumen, nombre, texto, CLAVE)
+        with self.assertRaises(firma.FirmaNoValida):
+            firma.comprobar(hashlib.blake2b(b'y').digest(), 'a.exe', bueno, CLAVE)
+
+
 class _Servidor(http.server.BaseHTTPRequestHandler):
     contenido = b''
+    minisig = None          # si no, se firma lo que se pida
 
     def do_GET(self):
+        datos = self.contenido
+        if self.path.endswith('.minisig'):
+            nombre = self.path.rsplit('/', 1)[1].removesuffix('.minisig')
+            datos = (self.minisig or firmar(self.contenido, nombre)).encode()
         self.send_response(200)
-        self.send_header('Content-Length', str(len(self.contenido)))
+        self.send_header('Content-Length', str(len(datos)))
         self.end_headers()
-        self.wfile.write(self.contenido)
+        self.wfile.write(datos)
 
     def log_message(self, *args):
         pass
@@ -277,7 +336,7 @@ class Descargar(unittest.TestCase):
         _Servidor.contenido = b'instalador de prueba ' * 50000           # ~1 MB
         cls.httpd = http.server.ThreadingHTTPServer(('127.0.0.1', 0), _Servidor)
         threading.Thread(target=cls.httpd.serve_forever, daemon=True).start()
-        cls.url = f'http://127.0.0.1:{cls.httpd.server_address[1]}/BajarSubtitulosESP-1.0.2-windows-instalador.exe'
+        cls.url = f'http://127.0.0.1:{cls.httpd.server_address[1]}'
         cls.sha = hashlib.sha256(_Servidor.contenido).hexdigest()
 
     @classmethod
@@ -289,9 +348,29 @@ class Descargar(unittest.TestCase):
         self._d = tempfile.TemporaryDirectory()
         self.carpeta = Path(self._d.name)
         self.addCleanup(self._d.cleanup)
+        parche = mock.patch.object(firma, 'CLAVE_PUBLICA', CLAVE)
+        parche.start()
+        self.addCleanup(parche.stop)
 
     def archivo(self, sha=None, tamano=0, nombre='BajarSubtitulosESP-1.0.2-windows-instalador.exe'):
-        return act.Archivo(nombre, self.url, self.sha if sha is None else sha, tamano)
+        return act.Archivo(nombre, f'{self.url}/{nombre}', self.sha if sha is None else sha, tamano,
+                           f'{self.url}/{nombre}.minisig')
+
+    def test_firma_que_no_vale_no_deja_nada(self):
+        nombre = 'BajarSubtitulosESP-1.0.2-windows-instalador.exe'
+        for caso, minisig in (('otro contenido', firmar(b'otro', nombre)),
+                              ('versión antigua', firmar(_Servidor.contenido, nombre.replace('1.0.2', '1.0.1'))),
+                              ('otra clave', firma.EJEMPLO), ('no es una firma', '<html>')):
+            with self.subTest(caso), mock.patch.object(_Servidor, 'minisig', minisig):
+                with self.assertRaisesRegex(act.ErrorActualizacion, 'firma de la descarga no es válida'):
+                    act.descargar(self.archivo(), self.carpeta)
+                self.assertEqual(list(self.carpeta.iterdir()), [])
+
+    def test_sin_firma_no_descarga(self):
+        a = act.Archivo('BajarSubtitulosESP-1.0.2-windows-instalador.exe', self.url, self.sha, 0)
+        with self.assertRaisesRegex(act.ErrorActualizacion, 'no está firmada'):
+            act.descargar(a, self.carpeta)
+        self.assertEqual(list(self.carpeta.iterdir()), [])
 
     def test_descarga_y_comprueba_la_huella(self):
         avances = []
@@ -327,15 +406,25 @@ class Descargar(unittest.TestCase):
         self.assertEqual(list(self.carpeta.iterdir()), [])
 
     def test_sin_conexion(self):
-        a = act.Archivo('BajarSubtitulosESP-1.0.2-windows-instalador.exe', 'http://127.0.0.1:9/x', self.sha, 0)
+        a = act.Archivo('BajarSubtitulosESP-1.0.2-windows-instalador.exe', 'http://127.0.0.1:9/x', self.sha, 0,
+                        'http://127.0.0.1:9/x.minisig')
         with self.assertRaisesRegex(act.ErrorActualizacion, 'interrumpido'):
             act.descargar(a, self.carpeta)
         self.assertEqual(list(self.carpeta.iterdir()), [])
 
     def test_ya_descargada_y_comprobada_no_se_repite(self):
         ruta = act.descargar(self.archivo(), self.carpeta)
-        with mock.patch.object(act, '_abrir', side_effect=AssertionError('no debería descargar')):
+        abrir = act._abrir
+
+        def solo_la_firma(url, *a, **k):
+            self.assertTrue(url.endswith('.minisig'), 'no debería descargar el instalador')
+            return abrir(url, *a, **k)
+        with mock.patch.object(act, '_abrir', side_effect=solo_la_firma):
             self.assertEqual(act.descargar(self.archivo(), self.carpeta), ruta)
+        with mock.patch.object(_Servidor, 'minisig', firma.EJEMPLO):       # la firma no vale: se borra
+            with self.assertRaisesRegex(act.ErrorActualizacion, 'firma'):
+                act.descargar(self.archivo(), self.carpeta)
+        self.assertEqual(list(self.carpeta.iterdir()), [])
         ruta.write_bytes(b'cambiado')                                      # ya no coincide: se descarga
         self.assertEqual(act.descargar(self.archivo(), self.carpeta).read_bytes(), _Servidor.contenido)
 
@@ -539,6 +628,8 @@ class InstruccionesDeLaRelease(unittest.TestCase):
         self.assertIn('INSTALAR-*.txt INSTALAR-*.md > SHA256SUMS.txt', wf)
         for nombre in self.nombres('$v'):
             self.assertIn(f'"{nombre}"', wf)                   # el workflow comprueba que estén todos
+        self.assertIn('packaging/comprobar_firmas.py dist', wf)
+        self.assertIn('dist/*.minisig', wf)
 
 if __name__ == '__main__':
     unittest.main(verbosity=2)

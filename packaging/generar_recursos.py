@@ -65,7 +65,7 @@ def version():
                     fileType=0x1, subtype=0x0, date=(0, 0)),
   kids=[
     StringFileInfo([StringTable('0C0A04B0', [
-      StringStruct('CompanyName', 'subtitulos-castellano'),
+      StringStruct('CompanyName', 'danimagan'),
       StringStruct('FileDescription', 'Bajar Subtítulos ESP'),
       StringStruct('FileVersion', '{__version__}'),
       StringStruct('InternalName', 'BajarSubtitulosESP'),

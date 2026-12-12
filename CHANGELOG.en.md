@@ -3,6 +3,16 @@
 English version of the release notes, shown by the app when it is in English. Earlier versions are
 only in Spanish: see [CHANGELOG.md](CHANGELOG.md).
 
+## 3.0.2
+
+- **The project has a new address on GitHub**: it is now at `github.com/danimagan/bajar-subtitulos-esp-app`.
+- **This version has to be installed by hand**: if you have 3.0.1 or an earlier one, download it from that
+  address and install it over the old one. You only need to do it once: your settings and accounts are kept,
+  and later versions can again be installed from the app.
+- **Safer updates**: besides the SHA-256 fingerprint, the app now checks the signature of every download. If
+  anything does not match, nothing is installed.
+- Otherwise, the app works the same as 3.0.1.
+
 ## 3.0.1
 
 - The licence now shows the author's name: «Copyright (c) 2026 danimagan» (before, «bajar-subtitulos-esp

@@ -33,7 +33,7 @@ Licensed under the Creative Commons Attribution 4.0 International license (CC BY
 https://creativecommons.org/licenses/by/4.0/
 
 Modifications: converted to the CTranslate2 format with int8 quantization for Bajar Subtítulos ESP
-(https://github.com/subtitulos-castellano/bajar-subtitulos-esp-app). See LEEME.txt.
+(https://github.com/danimagan/bajar-subtitulos-esp-app). See LEEME.txt.
 
 Reference: Jörg Tiedemann and Santhosh Thottingal. 2020. OPUS-MT - Building open translation services for
 the World. In Proceedings of the 22nd Annual Conference of the European Association for Machine Translation

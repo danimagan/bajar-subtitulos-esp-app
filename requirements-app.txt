@@ -1,6 +1,8 @@
 -r requirements.txt
 PySide6-Essentials==6.12.0
 keyring==25.7.0
+# Firma minisign de las actualizaciones (Ed25519; ver app/firma.py).
+cryptography==50.0.2
 # Traducción sin conexión (modo «Castellano traducido del inglés»; ver subtitulos/traducir.py).
 ctranslate2==4.9.1
 sentencepiece==0.2.3
