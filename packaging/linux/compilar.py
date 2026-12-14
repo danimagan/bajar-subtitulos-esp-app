@@ -205,8 +205,8 @@ def paquetes(sistema):
         'release': '1',
         'section': 'video',
         'priority': 'optional',
-        'maintainer': 'danimagan <2649530+danimagan@users.noreply.github.com>',
-        'vendor': 'danimagan',
+        'maintainer': 'dmgtools <2649530+danimagan@users.noreply.github.com>',
+        'vendor': 'dmgtools',
         'homepage': 'https://github.com/danimagan/bajar-subtitulos-esp-app',
         'license': 'MIT',
         'description': 'Subtítulos en castellano de España para series y películas en inglés.\n'

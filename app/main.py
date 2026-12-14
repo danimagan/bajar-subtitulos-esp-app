@@ -465,7 +465,7 @@ def main(argv=None):
         return 0
     app = QApplication(sys.argv[:1])
     app.setApplicationName('Bajar Subtítulos ESP')
-    app.setOrganizationName('danimagan')
+    app.setOrganizationName('dmgtools')
     if LINUX:
         from app.plataforma import linux
         app.setDesktopFileName(linux.ID_ESCRITORIO)     # su icono en la barra de tareas
